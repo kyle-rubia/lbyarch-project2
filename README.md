@@ -27,6 +27,13 @@ grayscale-image-converter/
 ## How to Run
 
 <!-- Compilation and execution instructions here -->
+```
+Compilation and execution:
+1. nasm -f win64 imgCvtGrayFloatToInt.asm
+2. gcc -c main.c -o main.obj -m64
+3. gcc main.obj imgCvtGrayFLoatToInt.obj -o main.exe -m64
+4. Run main
+```
 
 ## Results
 
