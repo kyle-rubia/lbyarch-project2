@@ -8,6 +8,8 @@
 #include <math.h>
 #include <windows.h>
 
+#define NUM_RUNS 30
+
 extern void imgCvtGrayFloatToInt(float *input, uint8_t *output, int size);
 
 int main() {
@@ -15,17 +17,23 @@ int main() {
     int height, width;
     int size;
 
-    // Get valid image dimensions
+    // Get valid image width
     do {
         printf("Enter image width: ");
         if (scanf("%d", &width) != 1) {
             printf("Invalid input. Please enter a whole number.\n");
             while (getchar() != '\n');
             width = 0;
-            height = 0;
             continue;
         }
 
+        if (width <= 0) {
+            printf("Invalid image width. Try again.\n");
+        }
+    } while (width <= 0);
+
+    // Get valid image height
+    do {
         printf("Enter image height: ");
         if (scanf("%d", &height) != 1) {
             printf("Invalid input. Please enter a whole number.\n");
@@ -34,10 +42,10 @@ int main() {
             continue;
         }
 
-        if (width <= 0 || height <= 0) {
-            printf("Invalid image dimensions. Try again.\n");
+        if (height <= 0) {
+            printf("Invalid image height. Try again.\n");
         }
-    } while (width <= 0 || height <= 0);
+    } while (height <= 0);
 
     size = width * height;
 
@@ -77,16 +85,23 @@ int main() {
         }
     }
 
-    // Time a single execution of the assembly function
+    // High-resolution timer setup
     LARGE_INTEGER frequency, start, end;
     QueryPerformanceFrequency(&frequency);
+    double totalTimeMs = 0.0;
 
-    QueryPerformanceCounter(&start);
-    imgCvtGrayFloatToInt(inputData, outputData, size);
-    QueryPerformanceCounter(&end);
+    // Run and time the assembly function 30 times
+    for (int run = 0; run < NUM_RUNS; run++) {
+        QueryPerformanceCounter(&start);
+        imgCvtGrayFloatToInt(inputData, outputData, size);
+        QueryPerformanceCounter(&end);
 
-    double execTimeMs = (double)(end.QuadPart - start.QuadPart) * 1000.0 / (double)frequency.QuadPart;
-    double execTimeUs = execTimeMs * 1000.0;
+        totalTimeMs += (double)(end.QuadPart - start.QuadPart) * 1000.0 / (double)frequency.QuadPart;
+    }
+
+    double totalTimeUs = totalTimeMs * 1000.0;
+    double avgTimeMs = totalTimeMs / NUM_RUNS;
+    double avgTimeUs = avgTimeMs * 1000.0;
 
     // Display original image
     printf("\nOriginal Image:\n");
@@ -124,8 +139,11 @@ int main() {
         printf("\nCorrectness Check: Failed\n");
     }
 
-    // Display total ASM function runtime after all outputs
-    printf("\nASM Execution Time: %.6f ms\n", execTimeMs);
+    // Display total and average ASM execution time across 30 runs after all outputs
+    printf("\nTotal ASM Execution Time (%d runs):   %.6f ms (%.3f us)\n",
+           NUM_RUNS, totalTimeMs, totalTimeUs);
+    printf("Average ASM Execution Time (%d runs): %.6f ms (%.3f us)\n",
+           NUM_RUNS, avgTimeMs, avgTimeUs);
 
     // Free allocated memory
     free(inputData);
