@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 #include <math.h>
+#include <windows.h>
 
 extern void imgCvtGrayFloatToInt(float *input, uint8_t *output, int size);
 
@@ -19,7 +20,6 @@ int main() {
         printf("Enter image width: ");
         if (scanf("%d", &width) != 1) {
             printf("Invalid input. Please enter a whole number.\n");
-            
             while (getchar() != '\n');
             width = 0;
             height = 0;
@@ -29,7 +29,6 @@ int main() {
         printf("Enter image height: ");
         if (scanf("%d", &height) != 1) {
             printf("Invalid input. Please enter a whole number.\n");
-            
             while (getchar() != '\n');
             height = 0;
             continue;
@@ -78,32 +77,37 @@ int main() {
         }
     }
 
-    // Convert the image using assembly
+    // Time a single execution of the assembly function
+    LARGE_INTEGER frequency, start, end;
+    QueryPerformanceFrequency(&frequency);
+
+    QueryPerformanceCounter(&start);
     imgCvtGrayFloatToInt(inputData, outputData, size);
+    QueryPerformanceCounter(&end);
+
+    double execTimeMs = (double)(end.QuadPart - start.QuadPart) * 1000.0 / (double)frequency.QuadPart;
+    double execTimeUs = execTimeMs * 1000.0;
 
     // Display original image
     printf("\nOriginal Image:\n");
-
     for (int i = 0; i < height; i++) {
         for (int j = 0; j < width; j++) {
-            printf("%.2f ", input[i][j]);
+            printf("%6.2f ", input[i][j]);
         }
         printf("\n");
     }
 
     // Display converted image
     printf("\nConverted Image:\n");
-
     for (int i = 0; i < height; i++) {
         for (int j = 0; j < width; j++) {
-            printf("%d ", output[i][j]);
+            printf("%4d ", output[i][j]);
         }
         printf("\n");
     }
 
     // Check if the output is correct
     int correct = 1;
-
     for (int i = 0; i < size; i++) {
         uint8_t expected = (uint8_t)roundf(inputData[i] * 255.0f);
 
@@ -116,10 +120,12 @@ int main() {
 
     if (correct) {
         printf("\nCorrectness Check: Passed\n");
-    }
-    else {
+    } else {
         printf("\nCorrectness Check: Failed\n");
     }
+
+    // Display total ASM function runtime after all outputs
+    printf("\nASM Execution Time: %.6f ms\n", execTimeMs);
 
     // Free allocated memory
     free(inputData);
